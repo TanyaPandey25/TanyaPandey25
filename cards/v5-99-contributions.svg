@@ -30,10 +30,7 @@ text{font-family:Manrope,Arial,sans-serif;fill:var(--white)}
 <rect x="2" y="2" width="1096" height="296" rx="25" fill="#FFFFFF" fill-opacity=".045" stroke="url(#edge)" stroke-opacity=".56" stroke-width="1.5" filter="url(#glass)"/>
 <text x="55" y="60" class="kicker">GITHUB CONTRIBUTIONS</text>
 <text x="52" y="112" class="serif" font-size="54">A year in squares.</text>
-<text x="1040" y="68" text-anchor="end" font-size="17" font-weight="700" fill="#C6C0E4">88 contributions</text><rect x="65" y="137" width="13" height="13" rx="4" fill="#24243D" opacity=".08">
-<title>2025-11-30: 0 contributions</title>
-<animate class="smil" attributeName="opacity" values=".10;1;.52;1;.10" keyTimes="0;.22;.56;.82;1" dur="7.2s" begin="0.000s" repeatCount="indefinite"/>
-</rect><rect x="65" y="155" width="13" height="13" rx="4" fill="#24243D" opacity=".08">
+<text x="1040" y="68" text-anchor="end" font-size="17" font-weight="700" fill="#C6C0E4">91 contributions</text><rect x="65" y="155" width="13" height="13" rx="4" fill="#24243D" opacity=".08">
 <title>2025-12-01: 0 contributions</title>
 <animate class="smil" attributeName="opacity" values=".10;1;.52;1;.10" keyTimes="0;.22;.56;.82;1" dur="7.2s" begin="0.035s" repeatCount="indefinite"/>
 </rect><rect x="65" y="173" width="13" height="13" rx="4" fill="#24243D" opacity=".08">
@@ -1122,10 +1119,13 @@ text{font-family:Manrope,Arial,sans-serif;fill:var(--white)}
 </rect><rect x="983" y="245" width="13" height="13" rx="4" fill="#8B5DCE" opacity=".08">
 <title>2026-11-28: 6 contributions</title>
 <animate class="smil" attributeName="opacity" values=".10;1;.52;1;.10" keyTimes="0;.22;.56;.82;1" dur="7.2s" begin="4.035s" repeatCount="indefinite"/>
-</rect><rect x="1001" y="137" width="13" height="13" rx="4" fill="#24243D" opacity=".08">
-<title>2026-11-29: 0 contributions</title>
+</rect><rect x="1001" y="137" width="13" height="13" rx="4" fill="#68439D" opacity=".08">
+<title>2026-11-29: 3 contributions</title>
 <animate class="smil" attributeName="opacity" values=".10;1;.52;1;.10" keyTimes="0;.22;.56;.82;1" dur="7.2s" begin="3.900s" repeatCount="indefinite"/>
 </rect><rect x="1001" y="155" width="13" height="13" rx="4" fill="#24243D" opacity=".08">
 <title>2026-11-30: 0 contributions</title>
 <animate class="smil" attributeName="opacity" values=".10;1;.52;1;.10" keyTimes="0;.22;.56;.82;1" dur="7.2s" begin="3.935s" repeatCount="indefinite"/>
+</rect><rect x="1001" y="173" width="13" height="13" rx="4" fill="#24243D" opacity=".08">
+<title>2026-12-01: 0 contributions</title>
+<animate class="smil" attributeName="opacity" values=".10;1;.52;1;.10" keyTimes="0;.22;.56;.82;1" dur="7.2s" begin="3.970s" repeatCount="indefinite"/>
 </rect></g></svg>
