@@ -100,18 +100,21 @@ def hero(P,c):
     for i,x in enumerate(('Building full-stack web apps.','Building AI tools that save time.','Building augmented reality.')):
         s.a(f'<g opacity="{1 if i==0 else 0}" style="animation:roll 10.5s ease-in-out {i*3.5}s infinite both">');s.t(50,216,x,17,mut);s.a('</g>')
     s.a('</g>');s.out(P('hero'))
-def project(i,n,l,d,st,g,P,c):
-    panel,surf,ink,mut,line,acc=c
+# project cards: gradient start and end, text, description, border, gold accent
+CARD={'light':('#26406F','#182A4C','#FFFFFF','#D5DEEE','#182A4C','#E6C27A'),'dark':('#2F4A7C','#20345B','#FFFFFF','#D3DDEF','#45629A','#EBCB86')}
+def project(i,n,l,d,st,g,P,mode):
+    c1,c2,ink,mut,line,acc=CARD[mode]
     s=S(W,136,f'{l}: {" ".join(d)} Built with {st}.')
     s.css=GLYPH+f'@keyframes edge{{to{{stroke-dashoffset:-100}}}}@keyframes nud{{0%,70%,100%{{transform:none}}85%{{transform:translate(5px,-5px)}}}}@keyframes gl{{from{{transform:translateX(-300px)}}45%,to{{transform:translateX(1000px)}}}}'+RM
-    s.a(f'<defs><linearGradient id="s"><stop offset="0" stop-color="{acc}" stop-opacity="0"/><stop offset=".5" stop-color="{acc}" stop-opacity=".13"/><stop offset="1" stop-color="{acc}" stop-opacity="0"/></linearGradient><clipPath id="k"><rect width="{W}" height="136" rx="14"/></clipPath></defs>')
+    s.a(f'<defs><linearGradient id="cd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient><linearGradient id="s"><stop offset="0" stop-color="{acc}" stop-opacity="0"/><stop offset=".5" stop-color="{acc}" stop-opacity=".13"/><stop offset="1" stop-color="{acc}" stop-opacity="0"/></linearGradient><clipPath id="k"><rect width="{W}" height="136" rx="14"/></clipPath></defs>')
     r=f'<rect x="1" y="1" width="{W-2}" height="134" rx="13.5" pathLength="100"'
-    s.a(f'{r} fill="{surf}" stroke="{line}"/><g clip-path="url(#k)"><path d="M60 0H240L180 136H0z" fill="url(#s)" style="transform:translateX(-300px);animation:gl 8s ease-in-out {i*1.1:.1f}s infinite both"/></g>')
+    s.a(f'{r} fill="url(#cd)" stroke="{line}"/><g clip-path="url(#k)"><path d="M60 0H240L180 136H0z" fill="url(#s)" style="transform:translateX(-300px);animation:gl 8s ease-in-out {i*1.1:.1f}s infinite both"/></g>')
     s.a(f'{r} fill="none" stroke="{acc}" stroke-width="2" stroke-linecap="round" stroke-dasharray="14 86" style="animation:edge 8s linear {-i*2.7:.1f}s infinite"/>')
     s.a(g(70,68,36,acc));s.t(138,64,l,28,ink,'M');s.t(138,94,st,15,acc,'G')
-    s.t(430,61,d[0],17,ink);s.t(430,86,d[1],17,ink)
+    s.t(430,61,d[0],17,mut);s.t(430,86,d[1],17,mut)
     s.a(f'<path d="M808 74l12-12m-10 0h10v10" fill="none" stroke="{acc}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="animation:nud 2.6s ease-in-out {i*.4:.1f}s infinite"/>');s.out(P('project-'+n))
-PINK={'light':('#F8CFC8','#EBAFA6','#4A1B22'),'dark':('#EFB0A8','#F9CFC8','#35131A')}
+# celadon pills: fill, border, text
+PILL={'light':('#CFE1D8','#A9C8BA','#173A31'),'dark':('#A9CBBD','#C6DFD4','#0F2A23')}
 def stack(P,c,mode):
     panel,surf,ink,mut,line,acc=c
     top=132;rh=72;H=top+rh*len(TOOLS)+4
@@ -127,7 +130,7 @@ def stack(P,c,mode):
         s.a(f'<g style="animation:m{r} {L/34:.0f}s linear infinite">')
         s.a(f'<g id="r{r}">')
         for X0,w,n in row:
-            s.a(f'<rect x="{X0+.75:.1f}" y="{y+.75}" width="{w-1.5:.1f}" height="38.5" rx="19.25" fill="{PINK[mode][0]}" stroke="{PINK[mode][1]}" stroke-width="1.5"/>');s.t(X0+20,y+26,n,16,PINK[mode][2],'G')
+            s.a(f'<rect x="{X0+.75:.1f}" y="{y+.75}" width="{w-1.5:.1f}" height="38.5" rx="19.25" fill="{PILL[mode][0]}" stroke="{PILL[mode][1]}" stroke-width="1.5"/>');s.t(X0+20,y+26,n,16,PILL[mode][2],'G')
         s.a(f'</g><use href="#r{r}" x="{L:.1f}"/><use href="#r{r}" x="{2*L:.1f}"/></g>')
     s.a('</g>');s.css+=RM
     for i,(a,b,d) in enumerate(TOOLS):
@@ -204,7 +207,7 @@ def build(theme,mode,out,data):
         s.a(f'<rect x=".75" y=".75" width="{w-1.5}" height="38.5" rx="19.25" fill="{surf}" stroke="{line}" stroke-width="1.5"/>')
         s.t(20,25.5,l,15.5,ink,'G');x=w-29;s.a(f'<path d="M{x} 24.5l8-8m-6.500 0h6.500v6.500" fill="none" stroke="{acc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="animation:nud 2.6s ease-in-out infinite"/>');s.out(P(n))
     for n,l in (('h-projects','Projects'),('h-tools','Tech stack'),('h-year','Contributions')): heading(n,l,P,c if n!='h-year' else (*c[:5],GOLD[mode][5][2][1]))
-    for i,(n,l,d,st,g,_) in enumerate(PR): project(i,n,l,d,st,g,P,c)
+    for i,(n,l,d,st,g,_) in enumerate(PR): project(i,n,l,d,st,g,P,mode)
     stack(P,c,mode);grid(P,c,data,mode)
 def readme(d='cards',ext=''):
     def pic(n,alt,w='100%'): return f'<picture><source media="(prefers-color-scheme: dark)" srcset="{d}/{n}-dark.svg"><img src="{d}/{n}-light.svg" alt="{X(alt)}" width="{w}"></picture>'
