@@ -10,8 +10,10 @@
 
 <a href="https://github.com/TanyaPandey25/deadline-decoder"><picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/project-deadline-decoder-dark.svg"><img src="cards/ink/project-deadline-decoder-light.svg" alt="Deadline Decoder: Turns college notices into clear tasks, deadlines and submission steps. Built with React, FastAPI, Gemma." width="100%"></picture></a>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/h-tools-dark.svg"><img src="cards/ink/h-tools-light.svg" alt="Tools" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/h-tools-dark.svg"><img src="cards/ink/h-tools-light.svg" alt="Tech stack" width="100%"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/tools-dark.svg"><img src="cards/ink/tools-light.svg" alt="Tools. Languages: Java, C, C++, C#, Python, JavaScript, SQL. Web: React, Vite, Node.js, Express, FastAPI, HTML5, CSS3. Data and cloud: MongoDB, Google Cloud. XR: Unity, AR Foundation. Workflow: Git, GitHub, VS Code, IntelliJ IDEA." width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/tools-dark.svg"><img src="cards/ink/tools-light.svg" alt="Tech stack. Frontend: React, Vite, JavaScript, HTML5, CSS3. Interfaces for Civic-Lens, Deadline Decoder and Quiz Game. Backend: Node.js, Express, FastAPI. APIs that connect those interfaces to data and AI. AI: Python, Gemma. Reads college notices and pulls out the tasks in Deadline Decoder. XR: Unity, C#, AR Foundation, ARCore. Image tracking and 3D content for EcoSphere-AR. Data and cloud: MongoDB, SQL, Google Cloud. Databases and cloud services. MongoDB stores Civic-Lens reports. Foundations: Java, C, C++, Git, GitHub. Core programming and version control." width="100%"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/year-dark.svg"><img src="cards/ink/year-light.svg" alt="GitHub contributions in the past year, shown by week" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/h-year-dark.svg"><img src="cards/ink/h-year-light.svg" alt="Contributions" width="100%"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/year-dark.svg"><img src="cards/ink/year-light.svg" alt="GitHub contributions in the past year, drawn as an animated 3D calendar" width="100%"></picture>

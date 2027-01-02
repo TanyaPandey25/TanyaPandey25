@@ -16,7 +16,7 @@ T={ # name: (title, light, dark) ; palette = panel, surface, ink, muted, line, a
 }
 import uharfbuzz as hb
 _c={}
-def shape(f,txt,size):
+def shape(f,txt,size,parts=False):
     if f not in _c:
         t=TTFont(FILES[f][0]);t.flavor=None;b=BytesIO();t.save(b);_c[f]=hb.Font(hb.Face(b.getvalue()))
     ft=_c[f];u=hb.Buffer();u.add_str(txt);u.guess_segment_properties();hb.shape(ft,u);k=size/ft.face.upem;x=0;o=[]
@@ -25,7 +25,7 @@ def shape(f,txt,size):
         for c,pts in ft.get_glyph_shape(g.codepoint) if hasattr(ft,'get_glyph_shape') else glyph(ft,g.codepoint):
             d.append(c+' '.join(f'{(x+p.x_offset+q)*k:.2f}' if i%2==0 else f'{-q*k:.2f}' for i,q in enumerate(pts)))
         o.append(''.join(d));x+=p.x_advance
-    return ''.join(o),x*k
+    return (o if parts else ''.join(o)),x*k
 def glyph(ft,gid):
     r=[];fn=hb.DrawFuncs()
     fn.set_move_to_func(lambda *a:r.append(('M',a[:2])));fn.set_line_to_func(lambda *a:r.append(('L',a[:2])))
@@ -42,67 +42,157 @@ class S:
         s.a(f'<path transform="translate({x:.2f} {y})" fill="{fill}" d="{d}"/>')
     def out(s,p):
         open(p,'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{s.w}" height="{s.h}" viewBox="0 0 {s.w} {s.h}" role="img" aria-label="{X(s.l)}"><title>{X(s.l)}</title><style>{s.css}</style>{"".join(s.b)}</svg>\n')
+RM='@media(prefers-reduced-motion:reduce){*{animation:none!important}}'
+EASE='cubic-bezier(.37,0,.63,1)'
+GLYPH='@keyframes rip{0%{transform:scale(.12);opacity:0}25%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes mer{from{transform:scaleX(1)}to{transform:scaleX(-1)}}@keyframes rot{to{transform:rotate(360deg)}}'
+def at(cx,cy,an): return f'style="transform-origin:{cx}px {cy}px;animation:{an}"'
 def lens(cx,cy,r,c,sw=1.2):
-    return f'<g fill="none" stroke="{c}" stroke-width="{sw}">'+''.join(f'<circle cx="{cx}" cy="{cy}" r="{r*k:.1f}"/>' for k in (1,.72,.44,.16))+'</g>'
+    o=f'<g fill="none" stroke="{c}" stroke-width="{sw}">'+''.join(f'<circle cx="{cx}" cy="{cy}" r="{r*k:.1f}"/>' for k in (1,.72,.44))
+    o+=''.join(f'<circle cx="{cx}" cy="{cy}" r="{r}" opacity="0" stroke-width="{sw*1.7}" vector-effect="non-scaling-stroke" {at(cx,cy,f"rip 4.5s ease-out {-i*1.5}s infinite")}/>' for i in range(3))
+    return o+f'<circle cx="{cx}" cy="{cy}" r="{r*.12:.1f}" fill="{c}"/></g>'
 def globe(cx,cy,r,c,sw=1.2):
-    o=f'<g fill="none" stroke="{c}" stroke-width="{sw}"><circle cx="{cx}" cy="{cy}" r="{r}"/><path d="M{cx} {cy-r}V{cy+r}"/>'
-    o+=''.join(f'<ellipse cx="{cx}" cy="{cy}" rx="{r*k:.1f}" ry="{r}"/>' for k in (.38,.74))
+    o=f'<g fill="none" stroke="{c}" stroke-width="{sw}"><circle cx="{cx}" cy="{cy}" r="{r}"/>'
+    o+=''.join(f'<circle cx="{cx}" cy="{cy}" r="{r}" vector-effect="non-scaling-stroke" transform="translate({cx} 0) scale({math.cos(math.pi*i/4+.3):.2f} 1) translate({-cx} 0)" {at(cx,cy,f"mer 9s {EASE} {-i*9/4:.2f}s infinite alternate")}/>' for i in range(4))
     for k in (-.5,0,.5):
         d=r*math.sqrt(1-k*k);o+=f'<path d="M{cx-d:.1f} {cy+k*r:.1f}H{cx+d:.1f}"/>'
     return o+'</g>'
-def dial(cx,cy,r,c,sw=1.2,n=60,cls=''):
+def dial(cx,cy,r,c,sw=1.2,n=60,t=10):
     o=f'<g stroke="{c}" stroke-width="{sw}" stroke-linecap="round" fill="none"><circle cx="{cx}" cy="{cy}" r="{r}"/>'
     for i in range(n):
         a=2*math.pi*i/n;q=.8 if i%(n//12)==0 else .9
         o+=f'<path d="M{cx+r*.95*math.sin(a):.1f} {cy-r*.95*math.cos(a):.1f}L{cx+r*q*math.sin(a):.1f} {cy-r*q*math.cos(a):.1f}"/>'
-    return o+f'<path d="M{cx} {cy}L{cx-r*.38:.1f} {cy-r*.25:.1f}"/><path class="{cls}" d="M{cx} {cy}V{cy-r*.68:.1f}"/></g>'
+    o+=f'<path d="M{cx} {cy}L{cx-r*.38:.1f} {cy-r*.25:.1f}" {at(cx,cy,f"rot {t*12}s linear infinite")}/><path stroke-width="{sw*1.5}" d="M{cx} {cy}V{cy-r*.68:.1f}" {at(cx,cy,f"rot {t}s linear infinite")}/>'
+    return o+f'<circle cx="{cx}" cy="{cy}" r="{r*.05:.1f}" fill="{c}"/></g>'
 PR=[('civic-lens','Civic-Lens',['A campus platform for reporting issues','and seeing them through to resolution.'],'React, Vite, Express, MongoDB',lens,'https://github.com/TanyaPandey25/Civic-Lens'),
 ('ecosphere-ar','EcoSphere-AR',['An augmented-reality experience that brings','species discovery into the real world.'],'Unity, C#, AR Foundation, ARCore',globe,'https://github.com/TanyaPandey25/EcoSphere-AR'),
-('deadline-decoder','Deadline Decoder',['Turns college notices into clear tasks,','deadlines and submission steps.'],'React, FastAPI, Gemma',lambda a,b,r,c:dial(a,b,r,c,n=12),'https://github.com/TanyaPandey25/deadline-decoder')]
-TOOLS=[('Languages','Java, C, C++, C#, Python, JavaScript, SQL'),('Web','React, Vite, Node.js, Express, FastAPI, HTML5, CSS3'),('Data and cloud','MongoDB, Google Cloud'),('XR','Unity, AR Foundation'),('Workflow','Git, GitHub, VS Code, IntelliJ IDEA')]
+('deadline-decoder','Deadline Decoder',['Turns college notices into clear tasks,','deadlines and submission steps.'],'React, FastAPI, Gemma',lambda a,b,r,c:dial(a,b,r,c,n=12,t=6),'https://github.com/TanyaPandey25/deadline-decoder')]
+# label, tools, what they were used for
+TOOLS=[('Frontend','React, Vite, JavaScript, HTML5, CSS3','Interfaces for Civic-Lens, Deadline Decoder and Quiz Game.'),
+('Backend','Node.js, Express, FastAPI','APIs that connect those interfaces to data and AI.'),
+('AI','Python, Gemma','Reads college notices and pulls out the tasks in Deadline Decoder.'),
+('XR','Unity, C#, AR Foundation, ARCore','Image tracking and 3D content for EcoSphere-AR.'),
+('Data and cloud','MongoDB, SQL, Google Cloud','Databases and cloud services. MongoDB stores Civic-Lens reports.'),
+('Foundations','Java, C, C++, Git, GitHub','Core programming and version control.')]
+TICK=[['React','Python','Unity','FastAPI','MongoDB','JavaScript','C++','Google Cloud','Vite'],['Node.js','Java','AR Foundation','Express','C#','Gemma','SQL','Git','HTML5','CSS3']]
+def heading(n,l,P,c):
+    panel,surf,ink,mut,line,acc=c
+    s=S(W,64,l);s.t(0,46,l,30,ink,'M');x=shape('M',l,30)[1]+24
+    s.css='@keyframes run{from{transform:translateX(-160px)}to{transform:translateX(900px)}}'+RM
+    s.a(f'<defs><linearGradient id="g"><stop offset="0" stop-color="{acc}" stop-opacity="0"/><stop offset="1" stop-color="{acc}"/></linearGradient><clipPath id="c"><path d="M{x:.0f} 30H{W}V46H{x:.0f}z"/></clipPath></defs><path d="M{x:.0f} 38H{W}" stroke="{line}"/><g clip-path="url(#c)"><rect x="0" y="37" width="150" height="2" fill="url(#g)" opacity="1" style="transform:translateX(-160px);animation:run 5s {EASE} infinite"/></g>')
+    s.out(P(n))
+def hero(P,c):
+    panel,surf,ink,mut,line,acc=c
+    s=S(W,300,'Tanya Pandey, computer science undergrad. Building for the web, AI and augmented reality.')
+    s.css=GLYPH+'@keyframes up{from{transform:translateY(74px)}to{transform:none}}@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes shine{0%,35%{transform:translateX(-200px)}75%,100%{transform:translateX(560px)}}@keyframes flow{to{transform:translateX(-430px)}}@keyframes roll{0%{opacity:0;transform:translateY(16px)}5%,30%{opacity:1;transform:none}35%,100%{opacity:0;transform:translateY(-16px)}}@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}'+RM
+    d,_=shape('M','Tanya Pandey',62,True)
+    s.a(f'<defs><clipPath id="p"><rect width="{W}" height="300" rx="14"/></clipPath><clipPath id="nm"><rect x="40" y="88" width="420" height="78"/></clipPath><clipPath id="tx"><path transform="translate(48 146)" d="{"".join(d)}"/></clipPath><linearGradient id="sh"><stop offset="0" stop-color="{acc}" stop-opacity="0"/><stop offset=".5" stop-color="{acc}"/><stop offset="1" stop-color="{acc}" stop-opacity="0"/></linearGradient></defs>')
+    s.a(f'<g clip-path="url(#p)"><rect width="{W}" height="300" fill="{panel}"/>')
+    for i in range(5):
+        y=246+i*11;am=15-i*1.5
+        q=f'M0 {y}'+''.join(f'q107.5 {-2*am if k%2==0 else 2*am} 215 0' for k in range(6))
+        s.a(f'<path d="{q}" fill="none" stroke="{acc}" stroke-width="1" opacity="{.34-.05*i:.2f}" style="animation:flow {11+i*3}s linear {-i*2}s infinite"/>')
+    s.a(f'<g opacity=".72" style="animation:in 1.2s ease-out both">{lens(636,118,78,acc,1)}{globe(746,118,78,acc,1)}{dial(690,196,78,acc,1,60,12)}</g>')
+    for cx,cy,t,rv in ((636,118,9,''),(746,118,13,' reverse'),(690,196,17,'')):
+        s.a(f'<g {at(cx,cy,f"rot {t}s linear infinite{rv}")}><circle cx="{cx}" cy="{cy-78}" r="4.500" fill="{acc}"/><circle cx="{cx}" cy="{cy-78}" r="9" fill="{acc}" opacity=".22"/></g>')
+    s.a('<g clip-path="url(#nm)">'+''.join(f'<g style="animation:up .9s cubic-bezier(.16,1,.3,1) {i*.05:.2f}s both"><path transform="translate(48 146)" fill="{ink}" d="{g}"/></g>' for i,g in enumerate(d) if g)+'</g>')
+    s.a(f'<g clip-path="url(#tx)"><rect x="0" y="80" width="170" height="90" fill="url(#sh)" style="transform:translateX(-200px);animation:shine 7s ease-in-out 1.5s infinite both"/></g>')
+    s.a('<g style="animation:in .8s ease-out .5s both">');s.t(50,186,'Computer science undergrad',20,ink,'G');s.a('</g>')
+    for i,x in enumerate(('Building full-stack web apps.','Building AI tools that save time.','Building augmented reality.')):
+        s.a(f'<g opacity="{1 if i==0 else 0}" style="animation:roll 10.5s ease-in-out {i*3.5}s infinite both">');s.t(50,216,x,17,mut);s.a('</g>')
+    s.a('</g>');s.out(P('hero'))
+def project(i,n,l,d,st,g,P,c):
+    panel,surf,ink,mut,line,acc=c
+    s=S(W,136,f'{l}: {" ".join(d)} Built with {st}.')
+    s.css=GLYPH+f'@keyframes edge{{to{{stroke-dashoffset:-100}}}}@keyframes nud{{0%,70%,100%{{transform:none}}85%{{transform:translate(5px,-5px)}}}}@keyframes gl{{from{{transform:translateX(-300px)}}45%,to{{transform:translateX(1000px)}}}}'+RM
+    s.a(f'<defs><linearGradient id="s"><stop offset="0" stop-color="{acc}" stop-opacity="0"/><stop offset=".5" stop-color="{acc}" stop-opacity=".13"/><stop offset="1" stop-color="{acc}" stop-opacity="0"/></linearGradient><clipPath id="k"><rect width="{W}" height="136" rx="14"/></clipPath></defs>')
+    r=f'<rect x="1" y="1" width="{W-2}" height="134" rx="13.5" pathLength="100"'
+    s.a(f'{r} fill="{surf}" stroke="{line}"/><g clip-path="url(#k)"><path d="M60 0H240L180 136H0z" fill="url(#s)" style="transform:translateX(-300px);animation:gl 8s ease-in-out {i*1.1:.1f}s infinite both"/></g>')
+    s.a(f'{r} fill="none" stroke="{acc}" stroke-width="2" stroke-linecap="round" stroke-dasharray="14 86" style="animation:edge 8s linear {-i*2.7:.1f}s infinite"/>')
+    s.a(g(70,68,36,acc));s.t(138,64,l,28,ink,'M');s.t(138,94,st,15,acc,'G')
+    s.t(430,61,d[0],17,ink);s.t(430,86,d[1],17,ink)
+    s.a(f'<path d="M808 74l12-12m-10 0h10v10" fill="none" stroke="{acc}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="animation:nud 2.6s ease-in-out {i*.4:.1f}s infinite"/>');s.out(P('project-'+n))
+def stack(P,c):
+    panel,surf,ink,mut,line,acc=c
+    top=132;rh=72;H=top+rh*len(TOOLS)+4
+    s=S(W,H,'Tech stack. '+' '.join(f'{a}: {b}. {d}' for a,b,d in TOOLS))
+    cyc=len(TOOLS)*2
+    s.css=f'@keyframes on{{0%,{100/len(TOOLS)+4:.1f}%,100%{{opacity:0}}4%,{100/len(TOOLS):.1f}%{{opacity:1}}}}@keyframes fill{{from{{transform:scaleX(0)}}{100/len(TOOLS):.1f}%,to{{transform:scaleX(1)}}}}'
+    s.a(f'<defs><linearGradient id="f"><stop offset="0" stop-color="#000"/><stop offset=".09" stop-color="#fff"/><stop offset=".91" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="110"><rect width="{W}" height="110" fill="url(#f)"/></mask></defs><g mask="url(#m)">')
+    for r,names in enumerate(TICK):
+        y=4+r*52;x=0;row=[]
+        for n in names:
+            w=shape('G',n,16)[1]+40;row.append((x,w,n));x+=w+10
+        L=x;s.css+=f'@keyframes m{r}{{from{{transform:translateX({0 if r==0 else -L:.1f}px)}}to{{transform:translateX({-L if r==0 else 0:.1f}px)}}}}'
+        s.a(f'<g style="animation:m{r} {L/34:.0f}s linear infinite">')
+        s.a(f'<g id="r{r}">')
+        for X0,w,n in row:
+            s.a(f'<rect x="{X0+.75:.1f}" y="{y+.75}" width="{w-1.5:.1f}" height="38.5" rx="19.25" fill="{surf}" stroke="{line}" stroke-width="1.5"/>');s.t(X0+20,y+26,n,16,ink,'G')
+        s.a(f'</g><use href="#r{r}" x="{L:.1f}"/><use href="#r{r}" x="{2*L:.1f}"/></g>')
+    s.a('</g>');s.css+=RM
+    for i,(a,b,d) in enumerate(TOOLS):
+        y=top+i*rh;dl=i*2
+        s.a(f'<rect x="0" y="{y}" width="{W}" height="{rh}" fill="{surf}" opacity="0" style="animation:on {cyc}s linear {dl}s infinite both"/><path d="M0 {y+rh}H{W}" stroke="{line}"/>')
+        s.a(f'<g opacity="0" style="animation:on {cyc}s linear {dl}s infinite both"><rect x="0" y="{y+rh-1.5}" width="{W}" height="2.500" fill="{acc}" style="transform-origin:0 0;animation:fill {cyc}s linear {dl}s infinite both"/></g>')
+        s.t(16,y+32,a,17,acc,'G');s.t(200,y+32,b,18,ink,'G');s.t(200,y+56,d,16,mut)
+    s.out(P('tools'))
+def mix(a,b,t):
+    f=lambda h:[int(h[i:i+2],16) for i in (1,3,5)]
+    return '#'+''.join(f'{round(x+(y-x)*t):02x}' for x,y in zip(f(a),f(b)))
+def grid(P,c,data,dark):
+    from datetime import date
+    panel,surf,ink,mut,line,acc=c
+    wk=data['weeks'];tot=data['total_contributions'];days=[d for w in wk for d in w];mx=max([d['count'] for d in days]+[1]);act=sum(d['count']>0 for d in days)
+    H=390;n=len(wk);ux,uy=14.5,2.7;vx,vy=-6.6,9.4;g=.84
+    ox,oy=58,118
+    s=S(W,H,f'{tot} GitHub contributions on {act} days in the past year, drawn as a 3D calendar')
+    s.css='@keyframes wv{0%,16%,100%{transform:none}8%{transform:translateY(-11px)}}@keyframes lit{0%,18%,100%{opacity:0}8%{opacity:.5}}@keyframes gr{0%{transform:translateY(var(--h))}9%,90%{transform:none}98%,100%{transform:translateY(var(--h))}}@keyframes pt{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}@keyframes lab{0%,24%{opacity:0;transform:translateY(8px)}30%,88%{opacity:1;transform:none}94%,100%{opacity:0}}'+RM
+    s.t(0,34,f'{tot} contributions',24,ink,'M');s.t(0,60,f'{act} active days in the past year',16,mut)
+    base=mix(surf,acc,.10 if dark else .13);edge=mix(surf,acc,.24 if dark else .26)
+    def quad(x,y):
+        a=(x,y);b=(x+ux*g,y+uy*g);e=(b[0]+vx*g,b[1]+vy*g);d=(x+vx*g,y+vy*g);return a,b,e,d
+    pth=lambda ps:'M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in ps)+'z'
+    defs='';last=None;lx=-99;best=None;T=14
+    from datetime import timedelta
+    for i,w in enumerate(wk):
+        dl=i*.055
+        flat='';tow='';allq=''
+        for d in w:
+            dt=date.fromisoformat(d['date']);r=(dt.weekday()+1)%7
+            x=ox+i*ux+r*vx;y=oy+i*uy+r*vy;q=quad(x,y);allq+=pth(q)
+            if not d['count']: flat+=pth(q);continue
+            h=9+86*(d['count']/mx)**.75;A,B,E,D=q;up=lambda p:(p[0],p[1]-h);k=.45+.55*math.sqrt(d['count']/mx)
+            col=mix(surf,acc,k);cid=f'c{i}_{r}'
+            defs+=f'<clipPath id="{cid}"><path d="{pth([(D[0]-1,D[1]),(E[0],E[1]+.5),(B[0]+1,B[1]),(B[0]+1,B[1]-h-30),(D[0]-1,B[1]-h-30)])}"/></clipPath>'
+            dk=mix(col,'#000000',.22);dk2=mix(col,'#000000',.38)
+            tow+=f'<path d="{pth(q)}" fill="{edge}"/><g clip-path="url(#{cid})"><g style="--h:{h+14:.0f}px;animation:gr {T}s cubic-bezier(.3,1.2,.4,1) {dl:.2f}s infinite both"><path d="{pth([up(D),up(E),E,D])}" fill="{dk}"/><path d="{pth([up(E),up(B),B,E])}" fill="{dk2}"/><path d="{pth([up(A),up(B),up(E),up(D)])}" fill="{col}"/></g></g>'
+            tow+=f'<g style="animation:lab {T}s linear {dl:.2f}s infinite both"><circle cx="{(A[0]+E[0])/2:.1f}" cy="{(A[1]+E[1])/2-h:.1f}" r="1.8" fill="{acc}" opacity="0" style="animation:pt 3.2s ease-out {-((i*7+r*3)%32)/10}s infinite"/></g>'
+            if best is None or d['count']>best[0]: best=(d['count'],(A[0]+E[0])/2,(A[1]+E[1])/2-h,dt)
+        s.a(f'<g style="animation:wv 7s ease-in-out {dl:.2f}s infinite"><path d="{flat}" fill="{base}"/><path d="{allq}" fill="{acc}" opacity="0" style="animation:lit 7s ease-in-out {dl:.2f}s infinite"/>{tow}</g>')
+        m=date.fromisoformat(w[0]['date']).strftime('%b');x=ox+i*ux+7*vx;y=oy+i*uy+7*vy
+        if m!=last and x-lx>34 and i<n-1 and (i or date.fromisoformat(w[-1]['date']).day>7 or len(w)==7 and m==date.fromisoformat(w[-1]['date']).strftime('%b')): s.t(round(x-4,1),round(y+18,1),m,14,mut);lx=x
+        last=m
+    if best:
+        k,x,y,dt=best;t=f'{k} on {dt.day} {dt.strftime("%b")}';w=shape('G',t,15)[1]+28;X1=min(x-w/2,W-w-1)
+        s.a(f'<g style="animation:lab {T}s ease-in-out {0:.2f}s infinite both"><path d="M{x:.1f} {y-6:.1f}V{y-22:.1f}" stroke="{acc}" stroke-width="1.5"/><rect x="{X1:.1f}" y="{y-54:.1f}" width="{w:.1f}" height="32" rx="16" fill="{acc}"/>');s.t(X1+14,round(y-33,1),t,15,surf,'G');s.a('</g>')
+    s.b.insert(0,f'<defs>{defs}</defs>');s.out(P('year'))
 def build(theme,mode,out,data):
-    panel,surf,ink,mut,line,acc=T[theme][1 if mode=='light' else 2]
+    c=T[theme][1 if mode=='light' else 2];panel,surf,ink,mut,line,acc=c
     os.makedirs(out,exist_ok=True); P=lambda n:f'{out}/{n}-{mode}.svg'
-    s=S(W,300,'Tanya Pandey, computer science undergrad')
-    s.css='.h{transform-origin:690px 196px;animation:r 60s linear infinite}@keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.h{animation:none}}'
-    s.a(f'<rect width="{W}" height="300" rx="14" fill="{panel}"/>')
-    s.a(f'<g opacity=".62">{lens(636,118,78,acc,1)}{globe(746,118,78,acc,1)}{dial(690,196,78,acc,1,60,"h")}</g>')
-    s.t(48,146,'Tanya Pandey',62,ink,'M'); s.t(50,186,'Computer science undergrad',20,ink,'G')
-    s.t(50,216,'Building for the web, AI and augmented reality.',17,mut); s.out(P('hero'))
+    hero(P,c)
     for n,l in (('linkedin','LinkedIn'),('email','Email')):
         w=124 if n=='linkedin' else 98
-        s=S(w,40,l);s.a(f'<rect x=".75" y=".75" width="{w-1.5}" height="38.5" rx="19.25" fill="{surf}" stroke="{line}" stroke-width="1.5"/>')
-        s.t(20,25.5,l,15.5,ink,'G');x=w-29;s.a(f'<path d="M{x} 24.5l8-8m-6.500 0h6.500v6.500" fill="none" stroke="{acc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>');s.out(P(n))
-    for n,l in (('h-projects','Projects'),('h-tools','Tools')):
-        s=S(W,64,l);s.t(0,46,l,30,ink,'M');s.out(P(n))
-    for n,l,d,st,g,_ in PR:
-        s=S(W,136,f'{l}: {" ".join(d)} Built with {st}.')
-        s.a(f'<rect x=".5" y=".5" width="{W-1}" height="135" rx="14" fill="{surf}" stroke="{line}"/>')
-        s.a(g(70,68,36,acc));s.t(138,64,l,28,ink,'M');s.t(138,94,st,15,acc,'G')
-        s.t(430,61,d[0],17,ink);s.t(430,86,d[1],17,ink)
-        s.a(f'<path d="M808 74l12-12m-10 0h10v10" fill="none" stroke="{acc}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>');s.out(P('project-'+n))
-    H=len(TOOLS)*46+2;s=S(W,H,'Tools. '+' '.join(f'{a}: {b}.' for a,b in TOOLS))
-    for i,(a,b) in enumerate(TOOLS):
-        y=i*46+1;s.a(f'<path d="M0 {y}H{W}" stroke="{line}"/>');s.t(0,y+29,a,16,acc,'G');s.t(200,y+29,b,17,ink)
-    s.out(P('tools'))
-    wk=data['weeks'];c=[sum(d['count'] for d in w) for w in wk];tot=data['total_contributions'];mx=max(c+[1])
-    s=S(W,214,f'{tot} GitHub contributions in the past year, shown by week')
-    s.t(0,46,'Past year',30,ink,'M');s.t(W,44,f'{tot} contributions',16,mut,'F','end')
-    st=(W-6)/(len(c)-1);base=178;last=None;lx=-99
-    for i,v in enumerate(c):
-        x=3+i*st
-        s.a(f'<path d="M{x:.1f} {base}v-{max(1,round(96*v/mx,1)) if v else .01}" stroke="{acc if v else line}" stroke-width="6" stroke-linecap="round"/>')
-        from datetime import date
-        d0=date.fromisoformat(wk[i][0]['date']);m=d0.strftime('%b')
-        if m!=last and (i>0 or d0.day<8) and x-lx>40 and x<W-24: s.t(round(x-3,1),206,m,14,mut);lx=x
-        last=m
-    s.out(P('year'))
+        s=S(w,40,l);s.css='@keyframes nud{0%,70%,100%{transform:none}85%{transform:translate(3px,-3px)}}'+RM
+        s.a(f'<rect x=".75" y=".75" width="{w-1.5}" height="38.5" rx="19.25" fill="{surf}" stroke="{line}" stroke-width="1.5"/>')
+        s.t(20,25.5,l,15.5,ink,'G');x=w-29;s.a(f'<path d="M{x} 24.5l8-8m-6.500 0h6.500v6.500" fill="none" stroke="{acc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="animation:nud 2.6s ease-in-out infinite"/>');s.out(P(n))
+    for n,l in (('h-projects','Projects'),('h-tools','Tech stack'),('h-year','Contributions')): heading(n,l,P,c)
+    for i,(n,l,d,st,g,_) in enumerate(PR): project(i,n,l,d,st,g,P,c)
+    stack(P,c);grid(P,c,data,mode=='dark')
 def readme(d='cards',ext=''):
     def pic(n,alt,w='100%'): return f'<picture><source media="(prefers-color-scheme: dark)" srcset="{d}/{n}-dark.svg"><img src="{d}/{n}-light.svg" alt="{X(alt)}" width="{w}"></picture>'
     L=[pic('hero','Tanya Pandey, computer science undergrad'),
     f'<a href="https://www.linkedin.com/in/tanyapandey-dev/">{pic("linkedin","LinkedIn","124")}</a>&nbsp; <a href="mailto:pandeytanya2010@gmail.com">{pic("email","Email","98")}</a>',pic('h-projects','Projects')]
     L+=[f'<a href="{u}">{pic("project-"+n,l+": "+" ".join(t)+" Built with "+st+".")}</a>' for n,l,t,st,_,u in PR]
-    L+=[pic('h-tools','Tools'),pic('tools','Tools. '+' '.join(f'{a}: {b}.' for a,b in TOOLS)),pic('year','GitHub contributions in the past year, shown by week')]
+    L+=[pic('h-tools','Tech stack'),pic('tools','Tech stack. '+' '.join(f'{a}: {b}. {d}' for a,b,d in TOOLS)),pic('h-year','Contributions'),pic('year','GitHub contributions in the past year, drawn as an animated 3D calendar')]
     return '\n\n'.join(L)+'\n'
 def fetch():
     q='query($l:String!){user(login:$l){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}'
