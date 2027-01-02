@@ -16,4 +16,4 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/h-year-dark.svg"><img src="cards/ink/h-year-light.svg" alt="Contributions" width="100%"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/year-dark.svg"><img src="cards/ink/year-light.svg" alt="GitHub contributions in the past year, drawn as an animated 3D calendar" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="cards/ink/year-dark.svg"><img src="cards/ink/year-light.svg" alt="GitHub contributions in the past year, as an animated calendar of porcelain and gold tiles" width="100%"></picture>

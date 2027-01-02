@@ -111,7 +111,8 @@ def project(i,n,l,d,st,g,P,c):
     s.a(g(70,68,36,acc));s.t(138,64,l,28,ink,'M');s.t(138,94,st,15,acc,'G')
     s.t(430,61,d[0],17,ink);s.t(430,86,d[1],17,ink)
     s.a(f'<path d="M808 74l12-12m-10 0h10v10" fill="none" stroke="{acc}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="animation:nud 2.6s ease-in-out {i*.4:.1f}s infinite"/>');s.out(P('project-'+n))
-def stack(P,c):
+PINK={'light':('#F8CFC8','#EBAFA6','#4A1B22'),'dark':('#EFB0A8','#F9CFC8','#35131A')}
+def stack(P,c,mode):
     panel,surf,ink,mut,line,acc=c
     top=132;rh=72;H=top+rh*len(TOOLS)+4
     s=S(W,H,'Tech stack. '+' '.join(f'{a}: {b}. {d}' for a,b,d in TOOLS))
@@ -126,7 +127,7 @@ def stack(P,c):
         s.a(f'<g style="animation:m{r} {L/34:.0f}s linear infinite">')
         s.a(f'<g id="r{r}">')
         for X0,w,n in row:
-            s.a(f'<rect x="{X0+.75:.1f}" y="{y+.75}" width="{w-1.5:.1f}" height="38.5" rx="19.25" fill="{surf}" stroke="{line}" stroke-width="1.5"/>');s.t(X0+20,y+26,n,16,ink,'G')
+            s.a(f'<rect x="{X0+.75:.1f}" y="{y+.75}" width="{w-1.5:.1f}" height="38.5" rx="19.25" fill="{PINK[mode][0]}" stroke="{PINK[mode][1]}" stroke-width="1.5"/>');s.t(X0+20,y+26,n,16,PINK[mode][2],'G')
         s.a(f'</g><use href="#r{r}" x="{L:.1f}"/><use href="#r{r}" x="{2*L:.1f}"/></g>')
     s.a('</g>');s.css+=RM
     for i,(a,b,d) in enumerate(TOOLS):
@@ -138,43 +139,61 @@ def stack(P,c):
 def mix(a,b,t):
     f=lambda h:[int(h[i:i+2],16) for i in (1,3,5)]
     return '#'+''.join(f'{round(x+(y-x)*t):02x}' for x,y in zip(f(a),f(b)))
-def grid(P,c,data,dark):
+# porcelain and gold: panel top, panel bottom, tile, tile gloss, gold text, then (highlight, body, shade) for 4 levels
+GOLD={'light':('#FFFFFF','#F6F1E7','#E6EAF1','#FFFFFF','#8A6118',[('#F8EBCB','#EBD3A0','#DDBE7F'),('#F5DFA8','#DDB562','#C4963E'),('#F0CE80','#C8932F','#A37019'),('#EBC068','#A8701A','#7C4D0B')]),
+'dark':('#172236','#0F1727','#28364F','#41526F','#EBCB86',[('#A08349','#7C6330','#5E4A22'),('#D2AC5E','#AD8539','#866425'),('#F3D692','#D8AC51','#AE8230'),('#FFF6DC','#FBDD94','#D9A94A')])}
+def grid(P,c,data,mode):
     from datetime import date
+    import random
     panel,surf,ink,mut,line,acc=c
+    top,bot,tile,gloss,gt,lv=GOLD[mode]
     wk=data['weeks'];tot=data['total_contributions'];days=[d for w in wk for d in w];mx=max([d['count'] for d in days]+[1]);act=sum(d['count']>0 for d in days)
-    H=390;n=len(wk);ux,uy=14.5,2.7;vx,vy=-6.6,9.4;g=.84
-    ox,oy=58,118
-    s=S(W,H,f'{tot} GitHub contributions on {act} days in the past year, drawn as a 3D calendar')
-    s.css='@keyframes wv{0%,16%,100%{transform:none}8%{transform:translateY(-11px)}}@keyframes lit{0%,18%,100%{opacity:0}8%{opacity:.5}}@keyframes gr{0%{transform:translateY(var(--h))}9%,90%{transform:none}98%,100%{transform:translateY(var(--h))}}@keyframes pt{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}@keyframes lab{0%,24%{opacity:0;transform:translateY(8px)}30%,88%{opacity:1;transform:none}94%,100%{opacity:0}}'+RM
-    s.t(0,34,f'{tot} contributions',24,ink,'M');s.t(0,60,f'{act} active days in the past year',16,mut)
-    base=mix(surf,acc,.10 if dark else .13);edge=mix(surf,acc,.24 if dark else .26)
-    def quad(x,y):
-        a=(x,y);b=(x+ux*g,y+uy*g);e=(b[0]+vx*g,b[1]+vy*g);d=(x+vx*g,y+vy*g);return a,b,e,d
-    pth=lambda ps:'M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in ps)+'z'
-    defs='';last=None;lx=-99;best=None;T=14
-    from datetime import timedelta
+    H=256;n=len(wk);X0=28;st=(W-2*X0+2.6)/n;cs=st-2.6;Y0=108;cyc=9;trav=4.5
+    s=S(W,H,f'{tot} GitHub contributions on {act} days in the past year, as a calendar of porcelain and gold tiles')
+    s.css=f'@keyframes beam{{0%{{transform:translateX(-130px)}}{trav/cyc*100:.0f}%,100%{{transform:translateX({W}px)}}}}@keyframes lit{{0%,14%,100%{{opacity:0}}4%{{opacity:.55}}}}@keyframes pop{{0%,16%,100%{{transform:none}}5%{{transform:scale(1.3)}}}}@keyframes star{{0%,22%,100%{{transform:scale(0) rotate(0)}}8%{{transform:scale(1) rotate(45deg)}}}}@keyframes ring{{0%{{transform:scale(1);opacity:.9}}70%,100%{{transform:scale(2.6);opacity:0}}}}@keyframes vein{{0%{{stroke-dashoffset:100}}35%,80%{{stroke-dashoffset:0}}100%{{stroke-dashoffset:-100}}}}@keyframes edge{{to{{stroke-dashoffset:-100}}}}'+RM
+    g=''.join(f'<linearGradient id="g{i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{a}"/><stop offset=".5" stop-color="{b}"/><stop offset="1" stop-color="{d}"/></linearGradient>' for i,(a,b,d) in enumerate(lv))
+    hi,md=lv[3][0] if mode=='dark' else '#FFF3CF',lv[2][1]
+    s.a(f'<defs>{g}<linearGradient id="pn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bot}"/></linearGradient><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{gloss}"/><stop offset=".55" stop-color="{tile}"/></linearGradient><linearGradient id="b"><stop offset="0" stop-color="{md}" stop-opacity="0"/><stop offset=".8" stop-color="{md}" stop-opacity=".17"/><stop offset="1" stop-color="{md}" stop-opacity="0"/></linearGradient><clipPath id="k"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="14"/></clipPath></defs>')
+    r=f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="14" pathLength="100"'
+    s.a(f'{r} fill="url(#pn)" stroke="{lv[1][1]}" stroke-opacity=".6"/><g clip-path="url(#k)">')
+    # gold seams, like mended porcelain, running behind the tiles
+    rnd=random.Random(11)
+    fork=None
+    for j,v in enumerate(((330,0,17,19,18),None)):
+        x,y,dx,dy,m=v or (*fork,21,5,10)
+        q=f'M{x:.1f} {y:.1f}'
+        for z in range(m):
+            x+=dx*rnd.uniform(.3,1.7);y+=dy*rnd.uniform(-.5,2.2);q+=f'L{x:.1f} {y:.1f}'
+            if z==1 and j==0: fork=(x,y)
+        s.a(f'<path d="{q}" pathLength="100" fill="none" stroke="{lv[1][1]}" stroke-width="{1.5 if j==0 else 1.1}" stroke-linejoin="round" stroke-dasharray="100" opacity=".7" style="animation:vein 16s ease-in-out {j*1.2}s infinite both"/>')
+    s.a('</g>')
+    s.t(X0,46,f'{tot} contributions',26,ink,'M');s.t(X0,73,f'{act} active days in the past year',16,mut)
+    best=max(days,key=lambda d:d['count']);bd=date.fromisoformat(best['date'])
+    if best['count']: s.t(W-X0,44,f'Best day: {best["count"]} on {bd.day} {bd.strftime("%b")}',16,gt,'G','end')
+    lx=W-X0-shape('F','More',14)[1]-10-5*17
+    s.t(round(lx-8,1),73,'Less',14,mut,'F','end')
+    for i in range(5): s.a(f'<rect x="{lx+i*17:.1f}" y="61" width="13" height="13" rx="3" fill="url(#{"t" if i==0 else "g%d"%(i-1)})"/>')
+    s.t(W-X0,73,'More',14,mut,'F','end')
+    last=None;px=-99;gold='';stars=''
     for i,w in enumerate(wk):
-        dl=i*.055
-        flat='';tow='';allq=''
+        x=X0+i*st;dl=(x+60)/(W+130)*trav;flat=''
         for d in w:
-            dt=date.fromisoformat(d['date']);r=(dt.weekday()+1)%7
-            x=ox+i*ux+r*vx;y=oy+i*uy+r*vy;q=quad(x,y);allq+=pth(q)
-            if not d['count']: flat+=pth(q);continue
-            h=9+86*(d['count']/mx)**.75;A,B,E,D=q;up=lambda p:(p[0],p[1]-h);k=.45+.55*math.sqrt(d['count']/mx)
-            col=mix(surf,acc,k);cid=f'c{i}_{r}'
-            defs+=f'<clipPath id="{cid}"><path d="{pth([(D[0]-1,D[1]),(E[0],E[1]+.5),(B[0]+1,B[1]),(B[0]+1,B[1]-h-30),(D[0]-1,B[1]-h-30)])}"/></clipPath>'
-            dk=mix(col,'#000000',.22);dk2=mix(col,'#000000',.38)
-            tow+=f'<path d="{pth(q)}" fill="{edge}"/><g clip-path="url(#{cid})"><g style="--h:{h+14:.0f}px;animation:gr {T}s cubic-bezier(.3,1.2,.4,1) {dl:.2f}s infinite both"><path d="{pth([up(D),up(E),E,D])}" fill="{dk}"/><path d="{pth([up(E),up(B),B,E])}" fill="{dk2}"/><path d="{pth([up(A),up(B),up(E),up(D)])}" fill="{col}"/></g></g>'
-            tow+=f'<g style="animation:lab {T}s linear {dl:.2f}s infinite both"><circle cx="{(A[0]+E[0])/2:.1f}" cy="{(A[1]+E[1])/2-h:.1f}" r="1.8" fill="{acc}" opacity="0" style="animation:pt 3.2s ease-out {-((i*7+r*3)%32)/10}s infinite"/></g>'
-            if best is None or d['count']>best[0]: best=(d['count'],(A[0]+E[0])/2,(A[1]+E[1])/2-h,dt)
-        s.a(f'<g style="animation:wv 7s ease-in-out {dl:.2f}s infinite"><path d="{flat}" fill="{base}"/><path d="{allq}" fill="{acc}" opacity="0" style="animation:lit 7s ease-in-out {dl:.2f}s infinite"/>{tow}</g>')
-        m=date.fromisoformat(w[0]['date']).strftime('%b');x=ox+i*ux+7*vx;y=oy+i*uy+7*vy
-        if m!=last and x-lx>34 and i<n-1 and (i or date.fromisoformat(w[-1]['date']).day>7 or len(w)==7 and m==date.fromisoformat(w[-1]['date']).strftime('%b')): s.t(round(x-4,1),round(y+18,1),m,14,mut);lx=x
+            dt=date.fromisoformat(d['date']);y=Y0+((dt.weekday()+1)%7)*st;cx,cy=x+cs/2,y+cs/2
+            if not d['count']:
+                flat+=f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs:.1f}" height="{cs:.1f}" rx="3"'+' fill="url(#t)"/>';continue
+            k=min(3,int(4*(d['count']/mx)**.7-1e-9));o=f'transform-origin:{cx:.1f}px {cy:.1f}px;'
+            if d is best: gold+=f'<rect x="{x:.1f}" y="{y:.1f}" width="{cs:.1f}" height="{cs:.1f}" rx="3" fill="none" stroke="{lv[2][1]}" stroke-width="1.5" style="{o}animation:ring 2.4s ease-out infinite"/>'
+            gold+=f'<g style="{o}animation:pop {cyc}s ease-in-out {dl:.2f}s infinite"><rect x="{x:.1f}" y="{y:.1f}" width="{cs:.1f}" height="{cs:.1f}" rx="3" fill="url(#g{k})"/></g>'
+            R=6+k*2.5;a=R*.16
+            stars+=f'<path d="M{cx:.1f} {cy-R:.1f}L{cx+a:.1f} {cy-a:.1f} {cx+R:.1f} {cy:.1f} {cx+a:.1f} {cy+a:.1f} {cx:.1f} {cy+R:.1f} {cx-a:.1f} {cy+a:.1f} {cx-R:.1f} {cy:.1f} {cx-a:.1f} {cy-a:.1f}z" fill="{hi}" stroke="{md}" stroke-width=".6" transform="translate({cx:.1f} {cy:.1f}) scale(0) translate({-cx:.1f} {-cy:.1f})" style="{o}animation:star {cyc}s ease-in-out {dl+.1:.2f}s infinite both"/>'
+        s.a(flat);s.a(f'<g opacity="0" style="animation:lit {cyc}s ease-in-out {dl:.2f}s infinite">'+flat.replace('url(#t)',lv[1][1])+'</g>')
+        m=date.fromisoformat(w[0]['date']).strftime('%b')
+        if m!=last and x-px>34 and i<n-1 and (i or m==date.fromisoformat(w[-1]['date']).strftime('%b')): s.t(round(x,1),Y0+7*st+20,m,14,mut);px=x
         last=m
-    if best:
-        k,x,y,dt=best;t=f'{k} on {dt.day} {dt.strftime("%b")}';w=shape('G',t,15)[1]+28;X1=min(x-w/2,W-w-1)
-        s.a(f'<g style="animation:lab {T}s ease-in-out {0:.2f}s infinite both"><path d="M{x:.1f} {y-6:.1f}V{y-22:.1f}" stroke="{acc}" stroke-width="1.5"/><rect x="{X1:.1f}" y="{y-54:.1f}" width="{w:.1f}" height="32" rx="16" fill="{acc}"/>');s.t(X1+14,round(y-33,1),t,15,surf,'G');s.a('</g>')
-    s.b.insert(0,f'<defs>{defs}</defs>');s.out(P('year'))
+    s.a(gold)
+    s.a(f'<g clip-path="url(#k)"><path d="M50 0H150L100 {H}H0z" fill="url(#b)" style="transform:translateX(-130px);animation:beam {cyc}s linear infinite"/></g>{stars}')
+    s.a(f'{r} fill="none" stroke="{lv[2][1]}" stroke-width="2" stroke-linecap="round" stroke-dasharray="12 88" style="animation:edge 10s linear infinite"/>')
+    s.out(P('year'))
 def build(theme,mode,out,data):
     c=T[theme][1 if mode=='light' else 2];panel,surf,ink,mut,line,acc=c
     os.makedirs(out,exist_ok=True); P=lambda n:f'{out}/{n}-{mode}.svg'
@@ -184,15 +203,15 @@ def build(theme,mode,out,data):
         s=S(w,40,l);s.css='@keyframes nud{0%,70%,100%{transform:none}85%{transform:translate(3px,-3px)}}'+RM
         s.a(f'<rect x=".75" y=".75" width="{w-1.5}" height="38.5" rx="19.25" fill="{surf}" stroke="{line}" stroke-width="1.5"/>')
         s.t(20,25.5,l,15.5,ink,'G');x=w-29;s.a(f'<path d="M{x} 24.5l8-8m-6.500 0h6.500v6.500" fill="none" stroke="{acc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="animation:nud 2.6s ease-in-out infinite"/>');s.out(P(n))
-    for n,l in (('h-projects','Projects'),('h-tools','Tech stack'),('h-year','Contributions')): heading(n,l,P,c)
+    for n,l in (('h-projects','Projects'),('h-tools','Tech stack'),('h-year','Contributions')): heading(n,l,P,c if n!='h-year' else (*c[:5],GOLD[mode][5][2][1]))
     for i,(n,l,d,st,g,_) in enumerate(PR): project(i,n,l,d,st,g,P,c)
-    stack(P,c);grid(P,c,data,mode=='dark')
+    stack(P,c,mode);grid(P,c,data,mode)
 def readme(d='cards',ext=''):
     def pic(n,alt,w='100%'): return f'<picture><source media="(prefers-color-scheme: dark)" srcset="{d}/{n}-dark.svg"><img src="{d}/{n}-light.svg" alt="{X(alt)}" width="{w}"></picture>'
     L=[pic('hero','Tanya Pandey, computer science undergrad'),
     f'<a href="https://www.linkedin.com/in/tanyapandey-dev/">{pic("linkedin","LinkedIn","124")}</a>&nbsp; <a href="mailto:pandeytanya2010@gmail.com">{pic("email","Email","98")}</a>',pic('h-projects','Projects')]
     L+=[f'<a href="{u}">{pic("project-"+n,l+": "+" ".join(t)+" Built with "+st+".")}</a>' for n,l,t,st,_,u in PR]
-    L+=[pic('h-tools','Tech stack'),pic('tools','Tech stack. '+' '.join(f'{a}: {b}. {d}' for a,b,d in TOOLS)),pic('h-year','Contributions'),pic('year','GitHub contributions in the past year, drawn as an animated 3D calendar')]
+    L+=[pic('h-tools','Tech stack'),pic('tools','Tech stack. '+' '.join(f'{a}: {b}. {d}' for a,b,d in TOOLS)),pic('h-year','Contributions'),pic('year','GitHub contributions in the past year, as an animated calendar of porcelain and gold tiles')]
     return '\n\n'.join(L)+'\n'
 def fetch():
     q='query($l:String!){user(login:$l){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}'
